@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  @apply transition-colors duration-200;
+}
+
+body {
+  @apply bg-primary-50 text-primary-900;
+}
+
+/* Glass morphism effect */
+.glass {
+  @apply backdrop-blur-md bg-white/20 border border-white/30 rounded-2xl;
+}
+
+.glass-dark {
+  @apply backdrop-blur-md bg-black/20 border border-white/10 rounded-2xl;
+}
+
+/* Gradient text */
+.text-gradient {
+  @apply bg-gradient-hometown bg-clip-text text-transparent;
+}
+
+/* Smooth shadows */
+.shadow-soft {
+  @apply shadow-lg shadow-primary-900/10;
+}
+
+.shadow-soft-lg {
+  @apply shadow-2xl shadow-primary-900/20;
+}
+
+/* Hover effects */
+.hover-lift {
+  @apply hover:shadow-soft-lg hover:scale-105;
+}
+
+.hover-dim {
+  @apply hover:opacity-90;
+}

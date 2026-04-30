@@ -1,0 +1,90 @@
+# -----------------------------
+# Node Modules (ALL projects)
+# -----------------------------
+node_modules/
+**/node_modules/
+
+# -----------------------------
+# Build Outputs
+# -----------------------------
+.next/
+out/
+dist/
+build/
+
+# NestJS build
+backend/dist/
+
+# -----------------------------
+# Logs
+# -----------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# -----------------------------
+# Environment Files
+# -----------------------------
+.env
+.env.*
+!.env.example
+
+# -----------------------------
+# OS Files
+# -----------------------------
+.DS_Store
+Thumbs.db
+
+# -----------------------------
+# IDE / Editor
+# -----------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# -----------------------------
+# TypeScript
+# -----------------------------
+*.tsbuildinfo
+
+# -----------------------------
+# Coverage
+# -----------------------------
+coverage/
+
+# -----------------------------
+# Cache / Temp
+# -----------------------------
+.cache/
+.tmp/
+.temp/
+
+# -----------------------------
+# Next.js Specific
+# -----------------------------
+frontend/.next/
+frontend/out/
+
+# -----------------------------
+# NestJS Specific
+# -----------------------------
+backend/dist/
+backend/node_modules/
+
+# -----------------------------
+# Misc
+# -----------------------------
+*.pem
+*.key
+
+# -----------------------------
+# Lock files (optional choice)
+# -----------------------------
+# Uncomment ONLY if you don't want lockfiles
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
