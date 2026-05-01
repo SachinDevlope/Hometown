@@ -1,21 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { postService, type Post } from '@/services/postService';
 import { FiHeart, FiMessageCircle, FiShare2 } from 'react-icons/fi';
 
 export default function Home() {
+  const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [likedPosts, setLikedPosts] = useState<Set<number>>(new Set());
   const [likingId, setLikingId] = useState<number | null>(null);
 
+  // Simulated joined communities (in real app, this comes from user profile)
+  const userJoinedCommunities = [1, 2]; // User is in communities 1 & 2
+
   useEffect(() => {
     const loadPosts = async () => {
       try {
         setLoading(true);
-        const data = await postService.getPosts();
+        // Load only posts from joined communities (location-based feed)
+        const data = await postService.getPosts(undefined, userJoinedCommunities);
         setPosts(data);
         setError(null);
       } catch (err) {
@@ -34,19 +40,43 @@ export default function Home() {
 
     try {
       setLikingId(postId);
-      await postService.likePost(postId);
+      const success = await postService.likePost(postId, user?.id || 'guest');
 
-      // Only the UI updates the like count (service does NOT mutate)
-      setLikedPosts((prev) => new Set([...prev, postId]));
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId ? { ...post, likes: post.likes + 1 } : post
-        )
-      );
+      if (success) {
+        // Only the UI updates the like count
+        setLikedPosts((prev) => new Set([...prev, postId]));
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId ? { ...post, likes: post.likes + 1 } : post
+          )
+        );
+      }
     } catch (err) {
       console.error('Failed to like post', err);
     } finally {
       setLikingId(null);
+    }
+  };
+
+  const handleUnlike = async (postId: number) => {
+    if (!likedPosts.has(postId)) return;
+
+    try {
+      const success = await postService.unlikePost(postId, user?.id || 'guest');
+      if (success) {
+        setLikedPosts((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(postId);
+          return newSet;
+        });
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === postId ? { ...post, likes: Math.max(0, post.likes - 1) } : post
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Failed to unlike post', err);
     }
   };
 
@@ -57,7 +87,9 @@ export default function Home() {
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
           Welcome to Hometown Hub
         </h1>
-        <p className="text-base md:text-lg text-gray-600">Connect with your community, locally</p>
+        <p className="text-base md:text-lg text-gray-600">
+          {user?.location ? `Connect with your community in ${user.location}` : 'Connect with your community, locally'}
+        </p>
       </div>
 
       {/* Main Feed */}
@@ -88,8 +120,27 @@ export default function Home() {
                     </h3>
                     <p className="text-xs md:text-sm text-gray-500">{post.authorHandle}</p>
                   </div>
-                  <span className="text-xs md:text-sm text-gray-500 flex-shrink-0">{post.timestamp}</span>
+                  <div className="text-right flex-shrink-0">
+                    <span className="text-xs md:text-sm text-gray-500">{post.timestamp}</span>
+                    {post.location && (
+                      <p className="text-xs text-emerald-600 font-medium">{post.location}</p>
+                    )}
+                  </div>
                 </div>
+
+                {/* Post Type Badge */}
+                {post.type && (
+                  <div className="mb-3">
+                    <span className={`inline-block px-2 py-1 text-xs font-semibold rounded-full ${post.type === 'announcement'
+                        ? 'bg-red-100 text-red-700'
+                        : post.type === 'event'
+                          ? 'bg-blue-100 text-blue-700'
+                          : 'bg-gray-100 text-gray-700'
+                      }`}>
+                      {post.type.charAt(0).toUpperCase() + post.type.slice(1)}
+                    </span>
+                  </div>
+                )}
 
                 {/* Post Content */}
                 <p className="text-gray-800 mb-4 text-sm md:text-base leading-relaxed">{post.content}</p>
@@ -97,13 +148,16 @@ export default function Home() {
                 {/* Post Actions */}
                 <div className="flex items-center gap-4 md:gap-6 pt-4 border-t border-gray-100 text-gray-500">
                   <button
-                    onClick={() => handleLike(post.id)}
-                    disabled={likedPosts.has(post.id) || likingId === post.id}
+                    onClick={() =>
+                      likedPosts.has(post.id) ? handleUnlike(post.id) : handleLike(post.id)
+                    }
+                    disabled={likingId === post.id}
                     className="flex items-center gap-2 hover:text-emerald-600 transition-colors disabled:opacity-50 text-sm md:text-base"
                   >
                     <FiHeart
                       size={18}
                       fill={likedPosts.has(post.id) ? 'currentColor' : 'none'}
+                      color={likedPosts.has(post.id) ? '#059669' : 'currentColor'}
                     />
                     <span>{post.likes}</span>
                   </button>
@@ -121,8 +175,8 @@ export default function Home() {
           </div>
         ) : (
           <div className="text-center py-12">
-            <h2 className="text-xl md:text-2xl font-bold text-gray-800">No posts yet</h2>
-            <p className="text-gray-600 mt-2 text-sm md:text-base">Be the first to share something!</p>
+            <h2 className="text-xl md:text-2xl font-bold text-gray-800">No posts in your communities yet</h2>
+            <p className="text-gray-600 mt-2 text-sm md:text-base">Join more communities or check back later!</p>
           </div>
         )}
       </div>

@@ -12,6 +12,7 @@ import {
   FiLogOut,
   FiMenu,
   FiX,
+  FiCalendar,
 } from 'react-icons/fi';
 import clsx from 'clsx';
 
@@ -40,6 +41,7 @@ export default function Sidebar() {
   const navItems = [
     { label: 'Home', href: '/home', icon: FiHome },
     { label: 'Explore', href: '/explore', icon: FiCompass },
+    { label: 'Events', href: '/events', icon: FiCalendar },
     { label: 'Create Post', href: '/create-post', icon: FiPlus },
     { label: 'Profile', href: '/profile', icon: FiUser },
   ];

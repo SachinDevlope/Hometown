@@ -8,7 +8,10 @@ interface User {
   id: string;
   email: string;
   name: string;
+  location: string; // CRITICAL: user's city/village
   hometown?: string;
+  role?: 'user' | 'moderator' | 'admin';
+  joinedCommunities?: string[];
 }
 
 interface AuthContextType {
@@ -16,7 +19,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, name: string, password: string, hometown?: string) => Promise<void>;
+  register: (email: string, name: string, password: string, location: string, hometown?: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -72,9 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (email: string, name: string, password: string, hometown?: string) => {
+  const register = async (email: string, name: string, password: string, location: string, hometown?: string) => {
     try {
-      const response = await authAPI.register({ email, name, password, hometown });
+      const response = await authAPI.register({ email, name, password, location, hometown });
       const { accessToken, ...userData } = response.data;
 
       Cookies.set('accessToken', accessToken, {

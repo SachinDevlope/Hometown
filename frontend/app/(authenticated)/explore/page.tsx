@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { communityService, type Community } from '@/services/communityService';
 import Image from 'next/image';
-import { FiUsers } from 'react-icons/fi';
+import { FiUsers, FiMapPin } from 'react-icons/fi';
 
 export default function ExplorePage() {
+  const { user } = useAuth();
   const [communities, setCommunities] = useState<Community[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +17,9 @@ export default function ExplorePage() {
     const loadCommunities = async () => {
       try {
         setLoading(true);
-        const data = await communityService.getCommunities();
+        const data = await communityService.getCommunitiesByLocation(
+          user?.location || ''
+        );
         setCommunities(data);
         setError(null);
       } catch (err) {
@@ -25,12 +29,14 @@ export default function ExplorePage() {
         setLoading(false);
       }
     };
+
     loadCommunities();
-  }, []);
+  }, [user?.location]);
 
   const handleJoinLeave = async (community: Community) => {
     try {
       setJoiningId(community.id);
+
       if (community.isJoined) {
         await communityService.leaveCommunity(community.id);
       } else {
@@ -41,10 +47,10 @@ export default function ExplorePage() {
         prev.map((c) =>
           c.id === community.id
             ? {
-              ...c,
-              isJoined: !c.isJoined,
-              members: c.isJoined ? c.members - 1 : c.members + 1,
-            }
+                ...c,
+                isJoined: !c.isJoined,
+                members: c.isJoined ? c.members - 1 : c.members + 1,
+              }
             : c
         )
       );
@@ -57,88 +63,104 @@ export default function ExplorePage() {
 
   return (
     <div className="w-full bg-gray-50 min-h-screen">
-      {/* Header Section */}
+      {/* Header */}
       <div className="bg-white border-b border-gray-200 p-4 md:p-6 lg:p-8">
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-800 mb-2">
           Explore Communities
         </h1>
-        <p className="text-base md:text-lg text-gray-600">Discover communities and connect with people nearby</p>
+        <p className="text-base md:text-lg text-gray-600">
+          {user?.location
+            ? `Discover communities in ${user.location}`
+            : 'Discover communities nearby'}
+        </p>
       </div>
 
-      {/* Communities Grid */}
-      <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+      {/* Grid */}
+      <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+          <div className="flex justify-center py-12">
+            <div className="animate-spin h-12 w-12 border-b-2 border-emerald-600 rounded-full"></div>
           </div>
         ) : error ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-800">
             {error}
           </div>
         ) : communities.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {communities.map((community) => (
               <div
                 key={community.id}
-                className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+                className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col"
               >
-                {/* Image Container */}
-                <div className="relative h-40 md:h-48 bg-gradient-to-br from-emerald-50 to-emerald-100 overflow-hidden">
+                {/* Image */}
+                <div className="relative h-48">
                   <Image
                     src={community.image}
                     alt={community.name}
                     fill
                     className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                   />
                 </div>
 
-                {/* Content Container */}
-                <div className="p-4 md:p-6 flex flex-col flex-1">
-                  {/* Category Badge */}
-                  <div className="mb-2">
-                    <span className="inline-block px-2 py-1 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">
-                      {community.category}
-                    </span>
-                  </div>
+                {/* Content */}
+                <div className="p-5 flex flex-col flex-1">
+                  {/* Category */}
+                  <span className="inline-block mb-2 px-2 py-1 bg-emerald-50 text-emerald-600 text-xs rounded-full">
+                    {community.category}
+                  </span>
 
-                  {/* Title and Description */}
-                  <h3 className="text-lg md:text-xl font-semibold text-gray-800 mb-2 line-clamp-2">
+                  {/* Title */}
+                  <h3 className="text-lg font-bold text-gray-800 mb-1 line-clamp-2">
                     {community.name}
                   </h3>
+
+                  {/* Location */}
+                  <div className="flex items-center gap-1 text-emerald-600 text-sm mb-2">
+                    <FiMapPin size={14} />
+                    <span>{community.location}</span>
+                  </div>
+
+                  {/* Description */}
                   <p className="text-gray-600 text-sm mb-4 line-clamp-2 flex-1">
                     {community.description}
                   </p>
 
-                  {/* Members and Button */}
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                    <div className="flex items-center gap-2 text-gray-600 text-sm">
-                      <FiUsers size={16} />
-                      <span className="font-medium">{community.members.toLocaleString()}</span>
-                    </div>
-                    <button
-                      onClick={() => handleJoinLeave(community)}
-                      disabled={joiningId === community.id}
-                      className={`px-3 md:px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${community.isJoined
-                          ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                          : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                        }`}
-                    >
-                      {joiningId === community.id
-                        ? 'Loading...'
-                        : community.isJoined
-                          ? 'Leave'
-                          : 'Join'}
-                    </button>
+                  {/* Members */}
+                  <div className="flex items-center gap-2 mb-4 text-gray-600 text-sm">
+                    <FiUsers size={14} />
+                    <span>{community.members} members</span>
                   </div>
+
+                  {/* Button */}
+                  <button
+                    onClick={() => handleJoinLeave(community)}
+                    disabled={joiningId === community.id}
+                    className={`w-full py-2 rounded-lg text-sm font-medium transition ${
+                      community.isJoined
+                        ? 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                        : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                    }`}
+                  >
+                    {joiningId === community.id
+                      ? 'Loading...'
+                      : community.isJoined
+                      ? 'Joined ✓'
+                      : 'Join Community'}
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         ) : (
           <div className="text-center py-12">
-            <h2 className="text-xl md:text-2xl font-bold text-gray-800">No communities yet</h2>
-            <p className="text-gray-600 mt-2 text-sm md:text-base">Check back soon!</p>
+            <h2 className="text-xl font-bold text-gray-800">
+              No communities found
+            </h2>
+            <p className="text-gray-600 mt-2">
+              {user?.location
+                ? `No communities in ${user.location} yet.`
+                : 'Set your location to see communities.'}
+            </p>
           </div>
         )}
       </div>

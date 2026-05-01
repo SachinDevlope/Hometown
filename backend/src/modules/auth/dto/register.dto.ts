@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, MaxLength } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, IsNotEmpty } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -16,4 +16,8 @@ export class RegisterDto {
 
   @IsString()
   hometown?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  location!: string; // ✅ REQUIRED
 }

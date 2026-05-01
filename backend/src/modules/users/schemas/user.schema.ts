@@ -1,5 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Schema as MongooseSchema } from 'mongoose';
+
+export enum UserRole {
+  USER = 'user',
+  MODERATOR = 'moderator',
+  ADMIN = 'admin',
+}
 
 @Schema({ timestamps: true })
 export class User extends Document {
@@ -12,8 +18,11 @@ export class User extends Document {
   @Prop({ required: true })
   password!: string;
 
+  @Prop({ required: true })
+  location!: string; // city/village name (required for location-based filtering)
+
   @Prop()
-  hometown?: string;
+  hometown?: string; // original hometown for display
 
   @Prop({ default: null })
   avatar?: string;
@@ -21,8 +30,17 @@ export class User extends Document {
   @Prop({ default: '' })
   bio?: string;
 
+  @Prop({ enum: UserRole, default: UserRole.USER })
+  role!: UserRole;
+
+  @Prop({
+    type: [{ communityId: MongooseSchema.Types.ObjectId, joinedAt: Date }],
+    default: [],
+  })
+  joinedCommunities!: Array<{ communityId: string; joinedAt: Date }>;
+
   @Prop({ type: [String], default: [] })
-  communities!: string[];
+  moderatedCommunities!: string[];
 
   @Prop({ type: [String], default: [] })
   followingUsers!: string[];

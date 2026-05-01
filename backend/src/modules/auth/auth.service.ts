@@ -16,7 +16,12 @@ export class AuthService {
   ) { }
 
   async register(registerDto: RegisterDto): Promise<AuthResponseDto> {
-    const { email, password, name, hometown } = registerDto;
+    const { email, password, name, hometown, location } = registerDto;
+
+    // Validate location is provided (CRITICAL for location-based features)
+    if (!location) {
+      throw new BadRequestException('Location (city/village) is required');
+    }
 
     // Check if user already exists
     const existingUser = await this.usersService.findByEmail(email);
@@ -27,17 +32,21 @@ export class AuthService {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create user
+    // Create user with role assignment
     const user = await this.usersService.create({
       email,
       name,
       password: hashedPassword,
+      location, // Store location for filtering
       hometown,
+      role: 'user', // Default role
+      joinedCommunities: [],
+      moderatedCommunities: [],
     });
 
     // Generate tokens
     const accessToken = this.jwtService.sign(
-      { sub: user._id, email: user.email, name: user.name },
+      { sub: user._id, email: user.email, name: user.name, location: user.location, role: user.role },
       {
         secret: this.configService.get('JWT_SECRET') || 'your-secret-key',
         expiresIn: '24h',
@@ -70,7 +79,14 @@ export class AuthService {
 
     // Generate tokens
     const accessToken = this.jwtService.sign(
-      { sub: user._id, email: user.email, name: user.name },
+      {
+        sub: user._id,
+        email: user.email,
+        name: user.name,
+        location: user.location,
+        role: user.role,
+        joinedCommunities: user.joinedCommunities,
+      },
       {
         secret: this.configService.get('JWT_SECRET') || 'your-secret-key',
         expiresIn: '24h',
