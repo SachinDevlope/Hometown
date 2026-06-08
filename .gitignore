@@ -82,6 +82,16 @@ backend/node_modules/
 *.key
 
 # -----------------------------
+# Prisma generated client
+# -----------------------------
+/src/generated/
+
+# -----------------------------
+# Legacy apps (retired during migration to single Next.js app)
+# -----------------------------
+legacy/
+
+# -----------------------------
 # Lock files (optional choice)
 # -----------------------------
 # Uncomment ONLY if you don't want lockfiles
